@@ -1,5 +1,7 @@
 package com.example.ucppam2.ui.screen
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +17,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -27,7 +33,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +50,11 @@ import androidx.compose.ui.unit.dp
 import com.example.ucppam2.ui.viewmodel.HewanDetailState
 import com.example.ucppam2.ui.viewmodel.HewanViewModel
 import com.example.ucppam2.ui.viewmodel.OperationState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import androidx.compose.material3.TopAppBar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +74,18 @@ fun HewanFormScreen(
     var harga by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("tersedia") }
     var isInitialized by remember { mutableStateOf(false) }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
+    val dateInteractionSource = remember { MutableInteractionSource() }
+
+    LaunchedEffect(dateInteractionSource) {
+        dateInteractionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Release) {
+                showDatePicker = true
+            }
+        }
+    }
 
     LaunchedEffect(hewanId) {
         if (hewanId != null) {
@@ -94,6 +118,34 @@ fun HewanFormScreen(
                 hewanViewModel.resetOperationState()
             }
             else -> Unit
+        }
+    }
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { millis ->
+                            val formatter = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
+                            tanggalLahir = formatter.format(Date(millis))
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("Pilih")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Batal")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
@@ -153,9 +205,23 @@ fun HewanFormScreen(
 
                 OutlinedTextField(
                     value = tanggalLahir,
-                    onValueChange = { tanggalLahir = it },
+                    onValueChange = {},
+                    readOnly = true,
                     label = { Text("Tanggal Lahir (Opsional)") },
-                    placeholder = { Text("YYYY-MM-DD (Contoh: 2025-08-17)") },
+                    placeholder = { Text("Pilih tanggal lahir") },
+                    trailingIcon = {
+                        Row {
+                            if (tanggalLahir.isNotEmpty()) {
+                                IconButton(onClick = { tanggalLahir = "" }) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Hapus tanggal")
+                                }
+                            }
+                            IconButton(onClick = { showDatePicker = true }) {
+                                Icon(Icons.Default.DateRange, contentDescription = "Pilih tanggal")
+                            }
+                        }
+                    },
+                    interactionSource = dateInteractionSource,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
