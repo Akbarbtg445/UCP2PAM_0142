@@ -12,7 +12,7 @@ data class LoginResponse(
 )
 
 data class UserDto(
-    val id: Int,
+    val id: String,
     val username: String,
     val email: String? = null
 )
